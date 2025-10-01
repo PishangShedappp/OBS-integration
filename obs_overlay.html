@@ -1,0 +1,61 @@
+<!-- obs_overlay.html -->
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            background: transparent;
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        #caption {
+            font-size: 24px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 80%;
+            margin: 0 auto;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="caption">Live captions will appear here...</div>
+
+    <script>
+        const captionElement = document.getElementById('caption');
+        let ws;
+
+        function connectWebSocket() {
+            // Connect to overlay endpoint that receives broadcasted captions
+            ws = new WebSocket('ws://localhost:8000/obs-overlay');
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'transcription') {
+                        captionElement.textContent = data.text || '';
+                    } else if (data.type === 'init') {
+                        captionElement.textContent = data.text || 'Live captions will appear here...';
+                    }
+                } catch (e) {
+                    console.error('Error parsing message:', e);
+                }
+            };
+
+            ws.onclose = function() {
+                setTimeout(connectWebSocket, 3000); // Reconnect after 3 seconds
+            };
+
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        connectWebSocket();
+    </script>
+</body>
+</html>
