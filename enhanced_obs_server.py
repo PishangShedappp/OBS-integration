@@ -19,7 +19,7 @@ MIN_SILENCE_DURATION_MS = int(os.getenv("MIN_SILENCE_MS", "150"))
 BEAM_SIZE = int(os.getenv("BEAM_SIZE", "1"))  # 1=greedy, fastest
 LANGUAGE = os.getenv("LANGUAGE", "ms")
 
-MODEL_SIZE = os.getenv("MODEL_SIZE", "medium")
+MODEL_SIZE = os.getenv("MODEL_SIZE", "large-v3")
 DEVICE = os.getenv("DEVICE", "cuda")
 COMPUTE_TYPE = os.getenv("COMPUTE_TYPE", "float16")
 

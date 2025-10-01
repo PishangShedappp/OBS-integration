@@ -65,7 +65,7 @@ async def stream_audio_to_websocket(websocket_uri, input_device_index=None, chun
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="OBS audio client: stream mic/Voicemeeter audio to Whisper server")
-    parser.add_argument("--uri", default="ws://localhost:8000/live-captioning", help="WebSocket URI of the server")
+    parser.add_argument("--uri", default="ws://157.157.221.29:8000/live-captioning", help="WebSocket URI of the server")
     parser.add_argument("--device-index", type=int, default=None, help="Input device index (use --list-devices to find)")
     parser.add_argument("--list-devices", action="store_true", help="List available input devices and exit")
     parser.add_argument("--chunk", type=int, default=CHUNK_SIZE, help="Frames per buffer (lower = lower latency)")

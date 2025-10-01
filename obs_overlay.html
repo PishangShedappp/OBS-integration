@@ -31,7 +31,7 @@
 
         function connectWebSocket() {
             // Connect to overlay endpoint that receives broadcasted captions
-            ws = new WebSocket('ws://localhost:8000/obs-overlay');
+            ws = new WebSocket('ws://157.157.221.29:8000/obs-overlay');
 
             ws.onmessage = function(event) {
                 try {
