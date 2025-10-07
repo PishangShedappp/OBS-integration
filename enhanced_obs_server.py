@@ -10,18 +10,53 @@ import uvicorn
 import json
 from typing import Dict, List, Set
 
+# Add these at the top of your file
+HALLUCINATION_PHRASES = {
+    "terima kasih kerana menonton",
+    "terima kasih",
+    "sayang",
+    "saya cuba menunjukkan suara",
+    "saya akan lakukannya di sini",
+    "saya akan buatnya di sini"
+}
+
+ENERGY_THRESHOLD = 0.015  # Adjust based on your environment
+
+def has_speech(audio_data, threshold=ENERGY_THRESHOLD):
+    """Check if audio has sufficient energy to contain speech"""
+    return np.abs(audio_data).mean() > threshold
+
+def is_likely_hallucination(text: str) -> bool:
+    """Detect common hallucination patterns"""
+    text_lower = text.lower().strip()
+    
+    # Check against known phrases
+    if any(phrase in text_lower for phrase in HALLUCINATION_PHRASES):
+        return True
+    
+    # Check for very short or empty text
+    if len(text_lower) < 5:
+        return True
+    
+    # Check for excessive repetition
+    words = text_lower.split()
+    if len(words) > 2 and len(set(words)) / len(words) < 0.5:
+        return True
+        
+    return False
+
 """Low-latency configuration (env overridable)"""
-SAMPLE_RATE = int(os.getenv("SAMPLE_RATE", "16000"))
-CHUNK_DURATION_SECONDS = float(os.getenv("CHUNK_SECONDS", "1.0"))  # lower = faster
-OVERLAP_SECONDS = float(os.getenv("OVERLAP_SECONDS", "0.2"))  # context carry-over
-BYTES_PER_SAMPLE = 2
-MIN_SILENCE_DURATION_MS = int(os.getenv("MIN_SILENCE_MS", "150"))
-BEAM_SIZE = int(os.getenv("BEAM_SIZE", "1"))  # 1=greedy, fastest
+BEAM_SIZE = int(os.getenv("BEAM_SIZE", "5"))  # 1=greedy, fastest
 LANGUAGE = os.getenv("LANGUAGE", "ms")
 
-MODEL_SIZE = os.getenv("MODEL_SIZE", "large-v3")
+MODEL_SIZE = os.getenv("MODEL_SIZE", "medium")
 DEVICE = os.getenv("DEVICE", "cuda")
-COMPUTE_TYPE = os.getenv("COMPUTE_TYPE", "float16")
+COMPUTE_TYPE = os.getenv("COMPUTE_TYPE", "float32")
+
+# Define missing constants
+SAMPLE_RATE = 16000  # Standard sample rate for Whisper
+CHUNK_DURATION_SECONDS = 5  # Process audio in 5-second chunks
+OVERLAP_SECONDS = 1  # 1-second overlap to avoid cutting words
 
 model = WhisperModel(MODEL_SIZE, device=DEVICE, compute_type=COMPUTE_TYPE)
 print(f"Faster-Whisper Model '{MODEL_SIZE}' loaded on {DEVICE}")
@@ -64,7 +99,11 @@ async def websocket_endpoint(websocket: WebSocket):
                     language=LANGUAGE,
                     beam_size=BEAM_SIZE,
                     vad_filter=True,
-                    vad_parameters=dict(min_silence_duration_ms=MIN_SILENCE_DURATION_MS),
+                    vad_parameters=dict(
+                        threshold=0.5,  # Default is 0.5, try 0.6-0.7 for stricter detection
+                        min_speech_duration_ms=250,  # Ignore very short sounds
+                        min_silence_duration_ms=2000  # Require longer silence to split
+                    ),
                     word_timestamps=False,
                 )
 
